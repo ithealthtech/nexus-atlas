@@ -15,7 +15,7 @@ All notable changes to MSP Atlas are documented here. The project follows [Seman
 
 ### Improved
 
-- **Updates come from Syndicate.** Atlas looks for new releases on Syntrali's own server, syndicate.syntrali.com, instead of GitHub, and hands out Atlas for Windows itself. A server that already updates from GitHub keeps doing so until you point it at Syndicate; [Updating from Atlas](docs/DEPLOYMENT.md#updating-from-atlas) has the command.
+- **Updates come from Syndicate.** Atlas looks for new releases on Syntrali's own server, syndicate.syntrali.com, instead of GitHub, and hands out Atlas for Windows itself. Servers that updated from GitHub move by themselves, with nothing to set up and no key. Updates are also quicker, because a server now downloads Atlas ready to run instead of building it.
 - **Atlas for Windows asks for Windows Hello less often.** A check now stays good for 15 minutes (was 5) and the clock restarts each time you show or copy a password, so working through several passwords takes one check. **Ask again** also offers 30 minutes, an hour, or only when the app locks. Restricted passwords and the idle lock still ask as before.
 - **Atlas for Windows copies from the list.** Highlight a password in any list and press **Ctrl+P**, **Ctrl+U** or **Ctrl+T** to copy its password, username or one-time code without opening it. The same reveal checks, reasons and Windows Hello prompts apply.
 - **Atlas for Windows remembers what you opened.** Home's recently opened list now survives a restart. It holds names only, is encrypted for your Windows account, and is deleted when you sign out.

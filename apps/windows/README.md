@@ -11,7 +11,7 @@ A tray app for technicians, so everyday lookups don't need a browser tab. .NET 1
 
 ## Installing
 
-Download **AtlasForWindowsSetup.exe** from **Desktop apps** on your account page in Atlas, or from the [latest release](https://github.com/ithealthtech/nexus-atlas/releases/latest), and run it.
+Download **AtlasForWindowsSetup.exe** from **Desktop apps** on your account page in Atlas, or from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest), and run it.
 
 - **One download for every PC.** The setup program carries an x64 and an ARM64 build (Snapdragon and other Arm PCs) and installs the one that matches, so Arm PCs run it natively rather than under emulation.
 - **It installs for the person running it**, into `%LOCALAPPDATA%\Programs\Atlas for Windows`, and needs no administrator rights. Nothing else has to be installed first.

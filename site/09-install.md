@@ -28,22 +28,22 @@ Decide three things first. Each is hard to change later.
 2. **The address people will use**, such as `https://atlas.example.com`, and how they'll reach it: from the internet directly, through Cloudflare Tunnel or Tailscale, or through your own reverse proxy. Read [Remote access and HTTPS](manual/remote-access.html) before installing. A public DNS name gives you a certificate every computer trusts; an IP address works, but every computer then has to install the server's certificate authority.
 3. **Where backups and the master key will live**, off the server. See [The master key](#the-master-key).
 
-**A server for it.** A virtual machine with 2 processor cores, 4 GB of memory and 40 GB of disk is a comfortable start; Atlas is built on the server during installs and updates, which needs the memory. Add disk for your attachments, and room for 14 backups of the whole database and attachments, unless backups go to another disk or share. The server needs to reach GitHub and the package repositories over HTTPS to install and update.
+**A server for it.** A virtual machine with 2 processor cores, 4 GB of memory and 40 GB of disk is a comfortable start. Add disk for your attachments, and room for 14 backups of the whole database and attachments, unless backups go to another disk or share. The server needs to reach syndicate.syntrali.com and the package repositories over HTTPS to install and update.
 
 ## Ubuntu or Debian
 
-The installer works on Ubuntu 22.04 or 24.04, or Debian 12, on a fresh server or one with nothing else on ports 80 and 443. It installs Node.js 24 and PostgreSQL 16 from their own repositories, and Caddy as the web proxy, creates the database with a password it generates, downloads and builds Atlas, and runs it as the `msp-atlas` systemd service as an `atlas` system user. It also sets up the nightly backup and the helper that installs updates. It installs the newest published release, so these commands never need a version number.
+The installer works on Ubuntu 22.04 or 24.04, or Debian 12, on a fresh server or one with nothing else on ports 80 and 443. It installs Node.js 24 and PostgreSQL 16 from their own repositories, and Caddy as the web proxy, creates the database with a password it generates, downloads Atlas, checks it, and runs it as the `msp-atlas` systemd service as an `atlas` system user. It also sets up the nightly backup and the helper that installs updates. It installs the newest published release, so these commands never need a version number.
 
 1. Sign in to the server as a user who can use `sudo`.
 2. If people will reach Atlas at a DNS name directly, create its DNS record pointing at the server, and open ports 80 and 443 to it first, so the certificate can be issued during the install. See [This server](manual/remote-access.html#this-server).
 3. Download and run the installer, with your address:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ithealthtech/nexus-atlas/main/deploy/linux/install-atlas.sh -o install-atlas.sh
+curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 sudo bash install-atlas.sh --public-url https://atlas.example.com
 ```
 
-4. Wait. A first install takes about five to fifteen minutes, most of it building Atlas.
+4. Wait. A first install takes a few minutes, most of it installing PostgreSQL and the other programs.
 5. When it finishes, it prints **First-run setup code:** followed by the code. Copy it. It's also in `sudo journalctl -u msp-atlas | grep "setup code"`.
 6. Open the address, and go on to [Creating the owner account](#creating-the-owner-account).
 
@@ -83,7 +83,7 @@ The Compose file runs three containers: Atlas, PostgreSQL 16, and Caddy, which g
 
 1. Install Docker Engine with the Compose plugin.
 2. Point a DNS name at the server, and open ports 80 and 443. Caddy uses them to get and renew the certificate.
-3. Get the files: clone the repository, or download it from the [latest release](https://github.com/ithealthtech/nexus-atlas/releases/latest).
+3. Download `msp-atlas-{{version}}.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest), and extract it with `tar -xzf`.
 4. Copy `.env.example` to `.env` and set:
   - `PUBLIC_URL`: the address, such as `https://atlas.example.com`;
   - `ATLAS_DOMAIN`: the same name without `https://`, such as `atlas.example.com`. Caddy requests the certificate for it;
@@ -105,12 +105,12 @@ docker compose -f deploy/docker-compose.yml logs app | grep "setup code"
 
 6. Open the address, and go on to [Creating the owner account](#creating-the-owner-account).
 
-A ready-built image is published for each release, `ghcr.io/ithealthtech/nexus-atlas:{{version}}`. The database is kept in the `db` volume, and attachments and backups in the `data` volume. Keep both, and `.env`, when you update.
+The first start makes the image from the files you extracted. The database is kept in the `db` volume, and attachments and backups in the `data` volume. Keep both, and `.env`, when you update.
 
 ## Windows Server
 
 1. Install Node.js 24 LTS and PostgreSQL 16 or 17. In PostgreSQL, create an empty database and a user that owns it, for example with pgAdmin, or with `CREATE USER atlas WITH PASSWORD '…'; CREATE DATABASE atlas OWNER atlas;` in `psql`.
-2. Download `msp-atlas-{{version}}-windows.zip` from the [latest release](https://github.com/ithealthtech/nexus-atlas/releases/latest). Check it with `Get-FileHash` against the `.sha256` file beside it; the two must match. Extract it to a folder such as `C:\Program Files\MSP Atlas`.
+2. Download `msp-atlas-{{version}}.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest). Check it with `Get-FileHash` against the `.sha256` file beside it; the two must match. Extract it with `tar -xf`, and move the folder to a place such as `C:\Program Files\MSP Atlas`.
 3. From an elevated PowerShell prompt in that folder, run:
 
 ```powershell

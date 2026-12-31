@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UPDATE_REPO } from './services/update-source.js';
+import { DEFAULT_UPDATE_REPO, UPDATE_REPO, currentRepo } from './services/update-source.js';
 
 const ADDRESS = /^(\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?|[0-9a-f:]*:[0-9a-f:]*(\/\d{1,3})?)$/i;
 
@@ -58,7 +58,8 @@ const schema = z.object({
   ATLAS_UPDATE_REPO: z
     .string()
     .regex(UPDATE_REPO, "ATLAS_UPDATE_REPO must be owner/repository or a repository's https address.")
-    .default('https://syndicate.syntrali.com/winamp/nexus-atlas'),
+    .default(DEFAULT_UPDATE_REPO)
+    .transform(currentRepo),
   ATLAS_UPDATE_TOKEN_FILE: z.string().optional(),
   ATLAS_UPDATER_DIR: z.string().optional(),
   // Where the Linux installer keeps settings; Remote access reads the saved choice (access.conf) there.

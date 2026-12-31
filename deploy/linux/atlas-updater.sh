@@ -17,10 +17,15 @@ LOG="$UPDATER_DIR/last-update.log"
 APP_DIR="/opt/msp-atlas"
 ENV_FILE="/etc/msp-atlas/atlas.env"
 INSTALLER="/usr/local/sbin/atlas-install"
-REPO="https://syndicate.syntrali.com/winamp/nexus-atlas.git"
+DEFAULT_REPO="https://syndicate.syntrali.com/winamp/atlas-releases"
+REPO="$DEFAULT_REPO"
 # A read-only access token, when the repository is private (atlas-install --repo-token-file).
 TOKEN_FILE="/etc/msp-atlas/update-token"
 [[ -f /etc/msp-atlas/updater.conf ]] && . /etc/msp-atlas/updater.conf
+# Atlas left GitHub after 2.6.1. A server that still has the old address saved moves to Syndicate by itself.
+shopt -s nocasematch
+[[ "$REPO" =~ ^https://github\.com/ithealthtech/nexus-atlas(\.git)?/?$ ]] && REPO="$DEFAULT_REPO"
+shopt -u nocasematch
 
 [[ -e "$REQUEST" || -L "$REQUEST" ]] || exit 0
 
@@ -362,7 +367,7 @@ MIGRATIONS_BEFORE="$(migration_count)"
 PHASE=install
 status running "Installing $TAG. Atlas restarts when it's ready."
 if ! "$INSTALLER" --version "$TAG" --repo "$REPO" >> "$LOG" 2>&1; then
-  # The installer only swaps code after a successful build; if it got that far, put the old code back.
+  # The installer only swaps code once the new release is downloaded and checked; if it got that far, put the old code back.
   rollback
   fail "Atlas $TAG didn't install or start, so Atlas went back to the previous version.$ROLLBACK_NOTE Last lines: $(tail -n 5 "$LOG" | tr '\n' ' ' | cut -c1-600)"
 fi

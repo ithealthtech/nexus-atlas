@@ -76,7 +76,7 @@ After setup, import from Hudu or CSV files under **Import & export**. See [Data 
 
 - `GET /healthz` reports that the process is up. `GET /readyz` also checks the database. The container health check uses `/healthz`.
 - Database migrations run automatically on start. A database lock ensures only one instance migrates at a time.
-- **To upgrade:** pull or build the new image, then run `docker compose ... up -d`. Back up first (below).
+- **To upgrade:** extract the new package over the old folder, keeping `.env`, then run `docker compose ... up -d --build`. Back up first (below).
 
 ## Backups
 
@@ -114,14 +114,14 @@ In Docker: `docker compose -f deploy/docker-compose.yml run --rm app npm run res
 
 ## Ubuntu or Debian without Docker
 
-`deploy/linux/install-atlas.sh` installs everything on Ubuntu 22.04 or 24.04, or Debian 12: Node.js 24 (NodeSource), PostgreSQL 16 (PGDG), and Caddy. It then builds Atlas and runs it as a systemd service. The same script works for every release: by default it installs the **newest published release**, so these commands never need a version number.
+`deploy/linux/install-atlas.sh` installs everything on Ubuntu 22.04 or 24.04, or Debian 12: Node.js 24 (NodeSource), PostgreSQL 16 (PGDG), and Caddy. It then downloads the ready-made Atlas package, checks it against its SHA-256 checksum, and runs it as a systemd service. The same script works for every release: by default it installs the **newest published release**, so these commands never need a version number.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ithealthtech/nexus-atlas/main/deploy/linux/install-atlas.sh -o install-atlas.sh
+curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 sudo bash install-atlas.sh --public-url https://atlas.example.com
 ```
 
-- **Choosing a version:** `--version latest` (the default) picks the highest `vX.Y.Z` release tag; pre-releases such as `v1.3.0-rc1` are never picked automatically. `--version v1.0.2` installs that release. A branch name such as `main` works for testing. The installed version is recorded in `/etc/msp-atlas/installed-version`.
+- **Choosing a version:** `--version latest` (the default) picks the highest `vX.Y.Z` release tag; pre-releases such as `v1.3.0-rc1` are never picked automatically. `--version v1.0.2` installs that release. A branch name such as `main` works for testing, from a repository that holds the source (`--repo`). The installed version is recorded in `/etc/msp-atlas/installed-version`.
 - **Help:** `sudo bash install-atlas.sh --help` lists every option.
 
 - **HTTPS:** Caddy gets a certificate for a DNS name automatically. For an IP address or a single-label name it acts as its own certificate authority (`tls internal`), which no computer trusts until you install that authority on it. **Administration → Certificate** in Atlas shows what is being served and lets an administrator download the authority's certificate. Atlas reads it from Caddy's admin address on the same server (`127.0.0.1:2019`), and offers it only after checking that it signed the certificate the portal actually serves.
@@ -138,14 +138,18 @@ Node.js 22 stops getting security fixes on **30 April 2027**, and **System statu
 curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/nodesource.gpg
 echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | sudo tee /etc/apt/sources.list.d/nodesource.list
 sudo apt-get update && sudo apt-get install -y nodejs
-sudo atlas-install           # rebuilds Atlas on the new runtime and restarts it
+sudo atlas-install           # installs Atlas again on the new runtime and restarts it
 ```
 
-`node -v` should then print `v24`, and **System status** stops warning. Docker images use Node.js 24 from Atlas 2.2, so a Docker server moves with its next update. On Windows Server, install Node.js 24 LTS from [nodejs.org](https://nodejs.org) over the old one, then run `npm ci` and `npm run build` in the Atlas folder and restart the service.
+`node -v` should then print `v24`, and **System status** stops warning. Docker images use Node.js 24 from Atlas 2.2, so a Docker server moves with its next update. On Windows Server, install Node.js 24 LTS from [nodejs.org](https://nodejs.org) over the old one and restart the service.
 
 ### Updating from Atlas
 
-**Administration → Updates** lists published releases that are newer than the running version, with their release notes. They come from `ATLAS_UPDATE_REPO`: a repository's https address on a Forgejo or Gitea server (default `https://syndicate.syntrali.com/winamp/nexus-atlas`), or `owner/repository` for one on GitHub. Every administrator can see the page. On servers installed with the Linux script, an administrator can also install a release from it. That needs a fresh password confirmation and is recorded in the security log.
+**Administration → Updates** lists published releases that are newer than the running version, with their release notes. They come from `ATLAS_UPDATE_REPO`: a repository's https address on a Forgejo or Gitea server (default `https://syndicate.syntrali.com/winamp/atlas-releases`, a public page that holds only ready-made packages, so no server needs a key), or `owner/repository` for one on GitHub. Every administrator can see the page. On servers installed with the Linux script, an administrator can also install a release from it. That needs a fresh password confirmation and is recorded in the security log.
+
+**How a release is installed.** The installer downloads `msp-atlas-<version>.tar.gz` and its `.sha256` from the release, and installs nothing if they don't match or the package holds another version. A release without a package is built on the server instead, if its repository holds the source.
+
+**Servers that updated from GitHub** move by themselves: from 2.6.1 on, Atlas, `atlas-install` and the updater read the old address, `ithealthtech/nexus-atlas`, as the page above.
 
 **A private repository** needs a read-only access token. On Syndicate, create one under **Settings → Applications** with **Repository: Read** and nothing else, save it in a file on the server, and run:
 
@@ -153,7 +157,7 @@ sudo atlas-install           # rebuilds Atlas on the new runtime and restarts it
 sudo atlas-install --repo https://syndicate.syntrali.com/winamp/nexus-atlas --repo-token-file ./token
 ```
 
-The installer keeps the token in `/etc/msp-atlas/update-token` (root's, readable by Atlas) and sets `ATLAS_UPDATE_TOKEN_FILE`. It is sent only to that repository's server, and removed if you change to a repository on another one. Delete your own copy of the file afterwards. The repository is remembered too, so later runs of `atlas-install` need neither option. A server that updated from GitHub before keeps doing so until you give it `--repo`.
+The installer keeps the token in `/etc/msp-atlas/update-token` (root's, readable by Atlas) and sets `ATLAS_UPDATE_TOKEN_FILE`. It is sent only to that repository's server, and removed if you change to a repository on another one. Delete your own copy of the file afterwards. The repository is remembered too, so later runs of `atlas-install` need neither option.
 
 People get Atlas for Windows from `/downloads/AtlasForWindowsSetup.exe` on Atlas itself, which passes on the file from the newest release. That address needs no sign-in, because the app fetches its own updates from it. With a GitHub repository, they get GitHub's link instead.
 
@@ -185,7 +189,7 @@ The helper that knows these actions arrives with the release that has the Servic
 ## Windows Server
 
 1. Install [Node.js 24 LTS](https://nodejs.org) (22 still works until it stops getting security fixes) and PostgreSQL 16 or 17, and create an empty database and user for Atlas.
-2. Extract the Windows package from the GitHub release (`msp-atlas-<version>-windows.zip`, already built, with a `.sha256` checksum beside it) to, for example, `C:\Program Files\MSP Atlas`. From source instead: copy the repository there and run `npm ci` and `npm run build`.
+2. Extract the package from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest) (`msp-atlas-<version>.tar.gz`, already built, with a `.sha256` checksum beside it; `tar -xf` works in Windows) to, for example, `C:\Program Files\MSP Atlas`. From source instead: copy the repository there and run `npm ci` and `npm run build`.
 3. From an elevated PowerShell prompt:
    ```powershell
    .\deploy\windows\Install-Atlas.ps1 -PublicUrl https://atlas.example.com -DatabaseUrl "postgres://atlas:<password>@localhost:5432/atlas"

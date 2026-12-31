@@ -15,6 +15,18 @@ export interface UpdateSource {
 /** `owner/repository` (GitHub), or a repository's https address on any Forgejo or Gitea server. */
 export const UPDATE_REPO = /^(?:[\w.-]+\/[\w.-]+|https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?\/[\w.-]+\/[\w.-]+)$/;
 
+/** Syndicate's public download page: ready-made packages only, so no server needs a key. */
+export const DEFAULT_UPDATE_REPO = 'https://syndicate.syntrali.com/winamp/atlas-releases';
+
+const LEFT_BEHIND = /^(?:https:\/\/github\.com\/)?ithealthtech\/nexus-atlas(?:\.git)?$/i;
+
+/**
+ * Atlas left GitHub after 2.6.1. Servers set up before that have the old address saved, and the installer that brings
+ * in 2.6.1 is still the previous one, which saves it again. So the old address means Syndicate, here and in
+ * deploy/linux (install-atlas.sh and atlas-updater.sh).
+ */
+export const currentRepo = (saved: string) => (LEFT_BEHIND.test(saved) ? DEFAULT_UPDATE_REPO : saved);
+
 export function updateSource(repo: string): UpdateSource {
   const clean = repo.replace(/\.git$/, '');
   const url = clean.startsWith('https://') ? new URL(clean) : new URL(`https://github.com/${clean}`);

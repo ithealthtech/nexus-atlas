@@ -615,8 +615,8 @@ docker compose -f deploy/docker-compose.yml start app</code></pre>
         </figure>
         <p>
           <strong>Admin → Updates</strong> lists the published releases newer than the one you're running, with their
-          release notes, from the repository Atlas updates from (<code>ATLAS_UPDATE_REPO</code>, normally
-          <code>https://syndicate.syntrali.com/winamp/nexus-atlas</code>). Every administrator can see it.
+          release notes, from Syntrali's download page (<code>ATLAS_UPDATE_REPO</code>, normally
+          <code>https://syndicate.syntrali.com/winamp/atlas-releases</code>). Every administrator can see it.
         </p>
         <h3 id="installing-an-update"><a class="anchor" href="#installing-an-update">Installing an update</a></h3>
         <p>On servers set up with the Linux installer:</p>
@@ -624,9 +624,9 @@ docker compose -f deploy/docker-compose.yml start app</code></pre>
           <li>Read the release notes. Anything you need to do before or after is there.</li>
           <li>Choose <strong>Install</strong> on the release. Atlas asks for your password again.</li>
           <li>
-            The page follows the update. Atlas takes a backup, installs the release, rebuilds, restarts, and checks that
-            the new version answers. This takes a few minutes, during which Atlas is unavailable for a moment while it
-            restarts.
+            The page follows the update. Atlas takes a backup, downloads the release and checks it, restarts, and checks
+            that the new version answers. This takes a few minutes, during which Atlas is unavailable for a moment while
+            it restarts.
           </li>
           <li>When it's done, reload the page. <strong>What's new</strong> shows the changes.</li>
         </ol>
@@ -646,8 +646,8 @@ docker compose -f deploy/docker-compose.yml start app</code></pre>
           database and remote access choice.
         </p>
         <p>
-          <strong>Docker:</strong> pull the new image (or change its tag in the Compose file) and run
-          <code>docker compose -f deploy/docker-compose.yml --env-file .env up -d</code>.
+          <strong>Docker:</strong> extract the new package over the old folder, keeping <code>.env</code>, and run
+          <code>docker compose -f deploy/docker-compose.yml --env-file .env up -d --build</code>.
           <strong>Windows:</strong> extract the new package over the old folder and run
           <code>Install-Atlas.ps1</code> again with no arguments. Both see the Updates page read-only. Take a backup
           first.

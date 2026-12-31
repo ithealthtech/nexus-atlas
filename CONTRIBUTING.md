@@ -123,10 +123,15 @@ Container Registry and a Windows package with its SHA-256 checksum to the GitHub
 notes from the changelog. A manual run claims the tag before it builds anything, so if a later
 job fails, use **Re-run failed jobs** rather than starting a new run.
 
-Atlas servers update from Syndicate, so a version reaches them only once it's a release there. On
-[the Syndicate repository](https://syndicate.syntrali.com/winamp/nexus-atlas/releases), choose **New release**, give it the tag
-`vx.y.z` on the released commit and the changelog section as its notes, and attach
-`AtlasForWindowsSetup.exe` and `AtlasForWindowsSetup.exe.sha256`. Drafts and pre-releases aren't offered.
+Atlas servers update from Syndicate's public
+[download page](https://syndicate.syntrali.com/winamp/atlas-releases/releases), a repository that holds
+releases and never the source. A version reaches them only once it's a release there:
+
+1. On Linux, run `npm ci`, `npm run build` and `npm run build:package`. It writes the package, its checksum and
+   `install-atlas.sh` to `artifacts/`, and stops if source, source maps or tests would end up in the package.
+2. On the download page, choose **New release**. Give it the tag `vx.y.z` and the changelog section as its notes.
+3. Attach the three files from `artifacts/`, `AtlasForWindowsSetup.exe` and `AtlasForWindowsSetup.exe.sha256`, then
+   publish. Every release needs all five: "latest" links lead to the newest one. Drafts and pre-releases aren't offered.
 
 ## Documentation
 

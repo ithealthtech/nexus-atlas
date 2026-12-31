@@ -3782,7 +3782,7 @@ on('POST', '/system/access', (_m, b) => {
 // Up to date, checked recently. Installing needs a real server.
 const updateInfo = (): UpdateInfo => ({
   current: '1.0.1',
-  repo: 'syndicate.syntrali.com/winamp/nexus-atlas',
+  repo: 'syndicate.syntrali.com/winamp/atlas-releases',
   checkedAt: ago(40),
   checkError: null,
   available: [],

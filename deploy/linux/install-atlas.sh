@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # MSP Atlas installer and upgrader for Ubuntu 22.04/24.04 and Debian 12, without Docker.
-# Installs Node.js 22 (NodeSource), PostgreSQL 16 (PGDG), and Caddy (HTTPS), then builds Atlas from a
-# release and runs it as a systemd service with nightly backups and the web updater.
+# Installs Node.js (NodeSource), PostgreSQL 16 (PGDG), and Caddy (HTTPS), then installs an Atlas release
+# and runs it as a systemd service with nightly backups and the web updater.
 #
 # One script for every release: by default it installs the newest published release.
 #
-# Get this file from the update repository (https://syndicate.syntrali.com/winamp/nexus-atlas), then:
+# Releases are ready-made packages on Syndicate's download page, which needs no account or key. (From a
+# repository that holds the source instead, the script builds Atlas on this server.)
 #
+#   curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 #   sudo bash install-atlas.sh --public-url https://atlas.yourmsp.com
 #
 # Safe to re-run: existing settings, master key, database password, and data are kept.
@@ -21,8 +23,8 @@ Usage: sudo bash install-atlas.sh [options]
                      otherwise https://<this server's IP>.
   --version VERSION  latest (default): the newest published release.
                      Or a release tag such as v1.0.2, or a branch such as main (testing only).
-  --repo URL         Git repository to install and update from. Default: the one used last time, otherwise
-                     https://syndicate.syntrali.com/winamp/nexus-atlas.
+  --repo URL         Repository to install and update from. Default: the one used last time, otherwise
+                     https://syndicate.syntrali.com/winamp/atlas-releases.
   --repo-token-file FILE
                      A file holding a read-only access token, when that repository is private. Kept for updates.
   -h, --help         Show this help.
@@ -45,7 +47,7 @@ EOF
 }
 
 ATLAS_VERSION="latest"
-DEFAULT_REPO="https://syndicate.syntrali.com/winamp/nexus-atlas.git"
+DEFAULT_REPO="https://syndicate.syntrali.com/winamp/atlas-releases"
 REPO=""
 REPO_TOKEN_FILE=""
 PUBLIC_URL=""
@@ -96,6 +98,10 @@ TOKEN_FILE="$CONF_DIR/update-token"
 # Keep updating from the repository used last time unless another is given.
 SAVED_REPO=""
 [[ -f "$CONF_DIR/updater.conf" ]] && SAVED_REPO="$(. "$CONF_DIR/updater.conf" && echo "${REPO:-}")"
+# Atlas left GitHub after 2.6.1. A server that still has the old address saved moves to Syndicate by itself.
+shopt -s nocasematch
+[[ "$SAVED_REPO" =~ ^https://github\.com/ithealthtech/nexus-atlas(\.git)?/?$ ]] && SAVED_REPO="$DEFAULT_REPO"
+shopt -u nocasematch
 REPO="${REPO:-${SAVED_REPO:-$DEFAULT_REPO}}"
 origin_of() { [[ "$1" =~ ^(https://[^/@]+)/ ]] && echo "${BASH_REMATCH[1]}" || true; }
 REPO_ORIGIN="$(origin_of "$REPO")"
@@ -123,6 +129,14 @@ repo_git() {
   else
     GIT_TERMINAL_PROMPT=0 git "$@"
   fi
+}
+
+# Downloads one file of a release into $2 and prints the HTTP status ("000" when the server can't be reached).
+# The token goes in on standard input, for the same reason.
+release_file() {
+  { [[ -z "$REPO_TOKEN" ]] || printf 'header = "Authorization: token %s"\n' "$REPO_TOKEN"; } \
+    | curl -sSL --proto '=https' --retry 3 --connect-timeout 20 -K - -o "$2" -w '%{http_code}' \
+      "${REPO%.git}/releases/download/$ATLAS_VERSION/$1" || true
 }
 
 # Keep the existing public URL on upgrades unless a new one is given.
@@ -256,11 +270,34 @@ umask 027
 mv "$ENV_FILE.tmp" "$ENV_FILE"
 chown root:"$SERVICE_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"
 
-log "Building Atlas $ATLAS_VERSION"
+log "Getting Atlas $ATLAS_VERSION"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
-repo_git clone -q --depth 1 --branch "$ATLAS_VERSION" "$REPO" "$BUILD_DIR/src"
-( cd "$BUILD_DIR/src" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund )
+mkdir "$BUILD_DIR/src"
+PACKAGE="msp-atlas-${ATLAS_VERSION#v}.tar.gz"
+PACKAGE_STATUS=404
+if [[ "$REPO" == https://* && "$REPO_ORIGIN" != https://github.com && "$ATLAS_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  PACKAGE_STATUS="$(release_file "$PACKAGE" "$BUILD_DIR/$PACKAGE")"
+fi
+if [[ "$PACKAGE_STATUS" == 200 ]]; then
+  [[ "$(release_file "$PACKAGE.sha256" "$BUILD_DIR/$PACKAGE.sha256")" == 200 ]] \
+    || die "The checksum for $PACKAGE couldn't be downloaded, so nothing was installed."
+  EXPECTED="$(awk 'NR == 1 { print tolower($1) }' "$BUILD_DIR/$PACKAGE.sha256")"
+  [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ && "$(sha256sum "$BUILD_DIR/$PACKAGE" | cut -d' ' -f1)" == "$EXPECTED" ]] \
+    || die "$PACKAGE doesn't match its checksum, so nothing was installed. Try again."
+  tar -xzf "$BUILD_DIR/$PACKAGE" -C "$BUILD_DIR/src" --strip-components=1 --no-same-owner --no-same-permissions
+  PACKAGED="$(node -p 'require(process.argv[1]).version' "$BUILD_DIR/src/package.json" 2>/dev/null || true)"
+  [[ "$PACKAGED" == "${ATLAS_VERSION#v}" && -f "$BUILD_DIR/src/apps/server/dist/index.js" ]] \
+    || die "$PACKAGE doesn't hold Atlas ${ATLAS_VERSION#v}, so nothing was installed."
+  rm -f "$BUILD_DIR/$PACKAGE"
+elif [[ "$PACKAGE_STATUS" == 404 ]]; then
+  # No package with this release: build it, if the repository holds the source.
+  repo_git clone -q --depth 1 --branch "$ATLAS_VERSION" "$REPO" "$BUILD_DIR/src"
+  [[ -f "$BUILD_DIR/src/package-lock.json" ]] || die "Release $ATLAS_VERSION on $REPO has no $PACKAGE to install."
+  ( cd "$BUILD_DIR/src" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund )
+else
+  die "$PACKAGE couldn't be downloaded from $REPO (HTTP $PACKAGE_STATUS). Nothing was installed; try again later."
+fi
 STARTED_AT="$(date '+%F %T')"
 systemctl stop msp-atlas 2>/dev/null || true
 rm -rf "$APP_DIR.new" && mv "$BUILD_DIR/src" "$APP_DIR.new"

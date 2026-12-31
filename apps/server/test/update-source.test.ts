@@ -3,9 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
 import { HttpError } from '../src/errors.js';
 import { registerAppDownload } from '../src/routes/updates.js';
-import { UPDATE_REPO, openWindowsApp, updateSource, windowsAppUrl } from '../src/services/update-source.js';
+import {
+  DEFAULT_UPDATE_REPO,
+  UPDATE_REPO,
+  openWindowsApp,
+  updateSource,
+  windowsAppUrl,
+} from '../src/services/update-source.js';
 import { UpdateService } from '../src/services/updates.js';
 
 const SYNDICATE = 'https://syndicate.syntrali.com/winamp/nexus-atlas';
@@ -58,6 +65,31 @@ describe('the update repository', () => {
       'https://syndicate.syntrali.com/api/v1/repos/winamp/nexus-atlas/releases?limit=20',
     );
     expect(windowsAppUrl(syndicate, 'https://atlas.test')).toBe(`https://atlas.test/downloads/${SETUP}`);
+  });
+});
+
+describe('moving off GitHub', () => {
+  const repo = (saved?: string) =>
+    loadConfig({
+      DATABASE_URL: 'postgres://atlas@localhost/atlas',
+      PUBLIC_URL: 'http://localhost:4318',
+      ATLAS_MASTER_KEY: 'A'.repeat(43),
+      ...(saved ? { ATLAS_UPDATE_REPO: saved } : {}),
+    }).ATLAS_UPDATE_REPO;
+
+  it('reads the old GitHub address, however it was saved, as Syndicate', () => {
+    expect(repo()).toBe(DEFAULT_UPDATE_REPO);
+    for (const old of [
+      'ithealthtech/nexus-atlas',
+      'IThealthtech/Nexus-Atlas',
+      'https://github.com/ithealthtech/nexus-atlas',
+      'https://github.com/ithealthtech/nexus-atlas.git',
+    ])
+      expect(repo(old)).toBe(DEFAULT_UPDATE_REPO);
+  });
+
+  it('leaves any other repository alone', () => {
+    for (const other of ['someone/nexus-atlas', 'ithealthtech/other', SYNDICATE]) expect(repo(other)).toBe(other);
   });
 });
 
