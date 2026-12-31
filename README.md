@@ -8,7 +8,7 @@ Client workspaces, flexible assets, runbooks, runnable checklists, and an encryp
 vault in one application, kept current by syncs from ConnectWise RMM, Microsoft 365 and Bitdefender, with
 per-client access for your technicians and read-only access for the clients you support.
 
-[![Version](https://img.shields.io/github/v/release/ithealthtech/nexus-atlas?label=version&color=1f6f4a)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.6.1-1f6f4a)](CHANGELOG.md)
 [![Runtime](https://img.shields.io/badge/node-22%2B-339933)](#local-development)
 [![Database](https://img.shields.io/badge/PostgreSQL-16-336791)](docs/DEPLOYMENT.md)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA-6d28d9)](#verification)
@@ -22,6 +22,10 @@ per-client access for your technicians and read-only access for the clients you 
 ![MSP Atlas dashboard](docs/screenshots/dashboard.png)
 
 </div>
+
+> **Atlas has moved.** New releases, and the files for new installs, are on
+> [Syndicate](https://syndicate.syntrali.com/winamp/atlas-releases/releases). Version 2.6.1 is the last release on
+> GitHub, and servers on it get later updates from Syndicate by themselves. This repository stays up for its history.
 
 ---
 

@@ -83,7 +83,7 @@ The Compose file runs three containers: Atlas, PostgreSQL 16, and Caddy, which g
 
 1. Install Docker Engine with the Compose plugin.
 2. Point a DNS name at the server, and open ports 80 and 443. Caddy uses them to get and renew the certificate.
-3. Download `msp-atlas-{{version}}.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest), and extract it with `tar -xzf`.
+3. Download `msp-atlas-<version>.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest), and extract it with `tar -xzf`.
 4. Copy `.env.example` to `.env` and set:
   - `PUBLIC_URL`: the address, such as `https://atlas.example.com`;
   - `ATLAS_DOMAIN`: the same name without `https://`, such as `atlas.example.com`. Caddy requests the certificate for it;
@@ -110,7 +110,7 @@ The first start makes the image from the files you extracted. The database is ke
 ## Windows Server
 
 1. Install Node.js 24 LTS and PostgreSQL 16 or 17. In PostgreSQL, create an empty database and a user that owns it, for example with pgAdmin, or with `CREATE USER atlas WITH PASSWORD '…'; CREATE DATABASE atlas OWNER atlas;` in `psql`.
-2. Download `msp-atlas-{{version}}.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest). Check it with `Get-FileHash` against the `.sha256` file beside it; the two must match. Extract it with `tar -xf`, and move the folder to a place such as `C:\Program Files\MSP Atlas`.
+2. Download `msp-atlas-<version>.tar.gz` from the [latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest). Check it with `Get-FileHash` against the `.sha256` file beside it; the two must match. Extract it with `tar -xf`, and move the folder to a place such as `C:\Program Files\MSP Atlas`.
 3. From an elevated PowerShell prompt in that folder, run:
 
 ```powershell
