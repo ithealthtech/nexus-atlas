@@ -123,6 +123,11 @@ Container Registry and a Windows package with its SHA-256 checksum to the GitHub
 notes from the changelog. A manual run claims the tag before it builds anything, so if a later
 job fails, use **Re-run failed jobs** rather than starting a new run.
 
+Atlas servers update from Syndicate, so a version reaches them only once it's a release there. On
+[the Syndicate repository](https://syndicate.syntrali.com/winamp/nexus-atlas/releases), choose **New release**, give it the tag
+`vx.y.z` on the released commit and the changelog section as its notes, and attach
+`AtlasForWindowsSetup.exe` and `AtlasForWindowsSetup.exe.sha256`. Drafts and pre-releases aren't offered.
+
 ## Documentation
 
 `docs/` is for operators and developers. `pages/` is the published product site at

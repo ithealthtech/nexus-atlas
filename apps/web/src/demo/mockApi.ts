@@ -50,7 +50,6 @@ import {
   SERVICE_ACTIONS,
   SERVICE_ACTION_LABELS,
   WINDOWS_APP_VERSION,
-  windowsAppDownload,
   type SiemSettingsView,
   type VaultPolicy,
   LEVEL_INFO,
@@ -1511,7 +1510,7 @@ on('POST', '/account/password', () => sessionView());
 const desktopApp = {
   name: 'Atlas for Windows',
   version: WINDOWS_APP_VERSION,
-  url: windowsAppDownload('ithealthtech/nexus-atlas'),
+  url: 'https://atlas.example.com/downloads/AtlasForWindowsSetup.exe',
 };
 on('GET', '/account/security', () => ({
   totp: true,
@@ -3783,7 +3782,7 @@ on('POST', '/system/access', (_m, b) => {
 // Up to date, checked recently. Installing needs a real server.
 const updateInfo = (): UpdateInfo => ({
   current: '1.0.1',
-  repo: 'ithealthtech/nexus-atlas',
+  repo: 'syndicate.syntrali.com/winamp/nexus-atlas',
   checkedAt: ago(40),
   checkError: null,
   available: [],

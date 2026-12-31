@@ -5,7 +5,8 @@ import { sql } from 'drizzle-orm';
 import { WINDOWS_APP_VERSION } from '@atlas/shared';
 import { enroll, setupOwner, signIn, startApp, type Browser, type TestApp } from './helpers.js';
 
-const SETUP_URL = 'https://github.com/ithealthtech/nexus-atlas/releases/latest/download/AtlasForWindowsSetup.exe';
+// The update repository may be private, so the app is sent to Atlas for its setup program (services/update-source.ts).
+const SETUP_URL = expect.stringMatching(/^https?:\/\/[^/]+\/downloads\/AtlasForWindowsSetup\.exe$/);
 
 describe('the Atlas for Windows version', () => {
   it('is the same here as in the app, so signed-in copies are told about the build that actually ships', () => {

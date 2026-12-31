@@ -4,6 +4,34 @@ All notable changes to MSP Atlas are documented here. The project follows [Seman
 
 ## [Unreleased]
 
+### Added
+
+- **A new look, matching the other Syntrali apps.** Atlas now has a navy menu with lime highlights, lime main buttons, rounder cards and new heading lettering, in light and dark. It's the default for new organizations and for those that never changed their theme. **If you customized your theme, this update leaves it as it is**, in the **Classic** look; switch whenever you like under **Administration → Theme → Look**. Every page, setting and menu style is still there.
+- **The previous look is still available.** **Administration → Theme → Look** switches everyone between **Syntrali (default)** and **Classic**, which looks as Atlas did before. Emails and PDF reports use the same choice when you haven't set an accent colour.
+- **The browser extension follows your organization's look.** Its window matches **Syntrali (default)** or **Classic**, whichever is chosen under **Administration → Theme → Look**, in light and dark. A change reaches it within an hour.
+- **Atlas for Windows follows your organization's look too.** With **Syntrali (default)** it has the navy menu, lime main buttons and rounder corners; with **Classic** it looks as it did. **Settings → Theme** still picks light or dark on each PC, and Windows' high contrast themes still come first. The app checks for a change when it starts and every six hours.
+- **Sign in with Syntrali ID.** Set it up under **Administration → Sign-in** with the client ID and secret Syntrali gives you, and staff get a **Sign in with Syntrali ID** button next to the ways they sign in today. Signing in never creates an account: people are matched by email the first time, and an administrator confirms the link under **People & access**. Atlas can accept Syntrali ID's own two-step sign-in instead of also asking for its code. On an Atlas hosted by Syntrali, the owner's staff can now use it too.
+- **Syntrali ID in Atlas for Windows.** Choosing **Sign in with Syntrali ID** in the browser the app opens takes you back to the page that approves the app.
+
+### Improved
+
+- **Updates come from Syndicate.** Atlas looks for new releases on Syntrali's own server, syndicate.syntrali.com, instead of GitHub, and hands out Atlas for Windows itself. A server that already updates from GitHub keeps doing so until you point it at Syndicate; [Updating from Atlas](docs/DEPLOYMENT.md#updating-from-atlas) has the command.
+- **Atlas for Windows asks for Windows Hello less often.** A check now stays good for 15 minutes (was 5) and the clock restarts each time you show or copy a password, so working through several passwords takes one check. **Ask again** also offers 30 minutes, an hour, or only when the app locks. Restricted passwords and the idle lock still ask as before.
+- **Atlas for Windows copies from the list.** Highlight a password in any list and press **Ctrl+P**, **Ctrl+U** or **Ctrl+T** to copy its password, username or one-time code without opening it. The same reveal checks, reasons and Windows Hello prompts apply.
+- **Atlas for Windows remembers what you opened.** Home's recently opened list now survives a restart. It holds names only, is encrypted for your Windows account, and is deleted when you sign out.
+- **Atlas for Windows opens faster.** It fetches Home and the client lists in the background after you sign in, and a list you've seen before shows at once while the app checks Atlas for changes.
+- **Search opens any page.** Ctrl+K now finds the pages in your menu as well as your records, including settings: type `theme`, `backup` or `invite`, and press Enter. The highlighted result stays in view as you move, and Enter no longer opens a result left over from what you typed before.
+- **Add a password or asset without opening the client first.** The all-clients **Passwords** and **Assets** pages now have **Add password** and **Add asset**. Choose the client, then fill in the form as usual.
+- **Password and document filters survive the Back button.** Open a password or document from a filtered list, go back, and the list is as you left it. The words you type into the password filter stay out of the page address.
+- **Contacts and locations are easier to find.** Both lists have a filter, and a contact or location opened from search, favorites or a linked item is scrolled to and highlighted.
+- **Clearer messages when a list is empty.** A filter that matches nothing says so and offers **Clear filters**. Assets, passwords, documents, contacts and locations that couldn't be loaded say that and offer **Try again**, where they used to look empty.
+
+### Fixed
+
+- **Corners and Sidebar width work again.** Both settings under **Administration → Theme** were saved but changed nothing. If you chose something other than the default for either, you'll see it take effect after this update.
+- **The phone menu is readable with a dark sidebar colour.** It showed the sidebar's light text on a white background.
+- **Forms open ready to type.** Add contact, Add password, Add person and the other forms now start in their first field. They used to start on the close button, so you had to click the field first.
+
 ## [2.6.0] - 2026-11-16
 
 ### Improved

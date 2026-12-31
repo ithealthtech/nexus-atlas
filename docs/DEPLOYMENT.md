@@ -145,7 +145,17 @@ sudo atlas-install           # rebuilds Atlas on the new runtime and restarts it
 
 ### Updating from Atlas
 
-**Administration → Updates** lists published releases on GitHub that are newer than the running version (`ATLAS_UPDATE_REPO`, default `ithealthtech/nexus-atlas`), with their release notes. Every administrator can see the page. On servers installed with the Linux script, an administrator can also install a release from it. That needs a fresh password confirmation and is recorded in the security log.
+**Administration → Updates** lists published releases that are newer than the running version, with their release notes. They come from `ATLAS_UPDATE_REPO`: a repository's https address on a Forgejo or Gitea server (default `https://syndicate.syntrali.com/winamp/nexus-atlas`), or `owner/repository` for one on GitHub. Every administrator can see the page. On servers installed with the Linux script, an administrator can also install a release from it. That needs a fresh password confirmation and is recorded in the security log.
+
+**A private repository** needs a read-only access token. On Syndicate, create one under **Settings → Applications** with **Repository: Read** and nothing else, save it in a file on the server, and run:
+
+```bash
+sudo atlas-install --repo https://syndicate.syntrali.com/winamp/nexus-atlas --repo-token-file ./token
+```
+
+The installer keeps the token in `/etc/msp-atlas/update-token` (root's, readable by Atlas) and sets `ATLAS_UPDATE_TOKEN_FILE`. It is sent only to that repository's server, and removed if you change to a repository on another one. Delete your own copy of the file afterwards. The repository is remembered too, so later runs of `atlas-install` need neither option. A server that updated from GitHub before keeps doing so until you give it `--repo`.
+
+People get Atlas for Windows from `/downloads/AtlasForWindowsSetup.exe` on Atlas itself, which passes on the file from the newest release. That address needs no sign-in, because the app fetches its own updates from it. With a GitHub repository, they get GitHub's link instead.
 
 Atlas never gets root rights. The steps are:
 

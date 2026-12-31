@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { ReleaseView, UpdateInfo, UpdateRun } from '@atlas/shared';
 import { HttpError } from '../errors.js';
+import { updateHeaders, updateSource, type UpdateSource } from './update-source.js';
 import { ageOf, isUpdateRequest, pendingRequest, readJson, writeRequest } from './helper-inbox.js';
 
 const TAG = /^v?(\d+)\.(\d+)\.(\d+)$/;
@@ -21,7 +22,8 @@ export function compareVersions(a: string, b: string) {
   return 0;
 }
 
-interface GitHubRelease {
+// GitHub, Forgejo and Gitea all describe a release with these fields.
+interface PublishedRelease {
   tag_name?: unknown;
   name?: unknown;
   body?: unknown;
@@ -41,22 +43,27 @@ const IDLE: UpdateRun = {
 };
 
 /**
- * Checks GitHub for newer releases and hands update requests to the root updater
+ * Checks the update repository for newer releases and hands update requests to the root updater
  * (deploy/linux/atlas-updater.sh). Atlas itself never installs anything: it only writes
  * inbox/request.json, and the updater re-validates the tag before using it.
  */
 export class UpdateService {
   private cache: { at: number; releases: ReleaseView[]; error: string | null } | null = null;
+  private readonly source: UpdateSource;
 
   constructor(
     private readonly options: {
       repo: string;
+      /** Holds a read-only key, for a private repository. */
+      tokenFile?: string;
       current: string;
       dir?: string;
       fetch?: typeof fetch;
       now?: () => number;
     },
-  ) {}
+  ) {
+    this.source = updateSource(options.repo);
+  }
 
   private now() {
     return this.options.now?.() ?? Date.now();
@@ -66,12 +73,17 @@ export class UpdateService {
     if (!force && this.cache && this.now() - this.cache.at < CACHE_MS) return this.cache;
     const doFetch = this.options.fetch ?? fetch;
     try {
-      const res = await doFetch(`https://api.github.com/repos/${this.options.repo}/releases?per_page=20`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'msp-atlas-updater' },
+      const res = await doFetch(this.source.releasesUrl, {
+        headers: await updateHeaders(this.source, this.options.tokenFile),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!res.ok) throw new Error(`GitHub answered ${res.status}.`);
-      const list = (await res.json()) as GitHubRelease[];
+      // A private repository answers 404 to anyone without a key that can read it.
+      if ([401, 403, 404].includes(res.status))
+        throw new Error(
+          `${this.source.label} answered ${res.status}. If it's private, this server needs a key that can read it.`,
+        );
+      if (!res.ok) throw new Error(`${this.source.label} answered ${res.status}.`);
+      const list = (await res.json()) as PublishedRelease[];
       const releases = (Array.isArray(list) ? list : [])
         .filter((r) => !r.draft && !r.prerelease && typeof r.tag_name === 'string' && TAG.test(r.tag_name))
         .map((r) => ({
@@ -153,7 +165,7 @@ export class UpdateService {
     const { releases, error, at } = await this.releases(force);
     return {
       current: this.options.current,
-      repo: this.options.repo,
+      repo: this.source.label,
       checkedAt: new Date(at).toISOString(),
       checkError: error,
       available: releases.filter((r) => compareVersions(r.tag, this.options.current) > 0),

@@ -73,7 +73,7 @@ import { BackupService } from './backup/service.js';
 import { registerOpsRoutes } from './routes/ops.js';
 import { RestoreService } from './backup/staged.js';
 import { StatusService } from './services/status.js';
-import { registerUpdateRoutes } from './routes/updates.js';
+import { registerAppDownload, registerUpdateRoutes } from './routes/updates.js';
 import { registerSystemRoutes } from './routes/system.js';
 import { SystemServices, type ShowUnit } from './services/system-services.js';
 import { RemoteAccess } from './services/remote-access.js';
@@ -89,6 +89,7 @@ import { registerComplianceRoutes } from './routes/compliance.js';
 import { registerClientHealthRoutes } from './routes/client-health.js';
 import { ClientHealthService } from './services/client-health.js';
 import { registerSetupRoutes } from './routes/setup.js';
+import { openWindowsApp, updateSource, windowsAppUrl } from './services/update-source.js';
 import { UpdateService } from './services/updates.js';
 import { APP_VERSION } from './version.js';
 import { openApiSpec } from './openapi.js';
@@ -152,7 +153,7 @@ export interface AppOptions {
   portalProbe?: ChainProbe;
   /** Replaces asking the web proxy on this server for its certificate authority. Tests without it ask nothing. */
   portalAuthorities?: AuthorityFetch;
-  /** Replaces fetch for the GitHub release check (tests use fake releases). */
+  /** Replaces fetch for the release check (tests use fake releases). */
   updateFetch?: typeof fetch;
   /** Replaces SIEM delivery (tests capture events instead of sending them). */
   siemSender?: SiemSender;
@@ -274,14 +275,16 @@ export async function buildApp({
   entraFetch = logged(entraFetch);
   updateFetch = logged(updateFetch);
   const mail = new MailService(settings, mailTransport);
+  const source = updateSource(config.ATLAS_UPDATE_REPO);
+  const appDownload = windowsAppUrl(source, config.publicOrigin);
   const account = new AccountSecurity(db, identity, mail, {
     publicOrigin: config.publicOrigin,
     rpName: 'MSP Atlas',
-    releaseRepo: config.ATLAS_UPDATE_REPO,
+    windowsAppUrl: appDownload,
   });
   const audit = new AuditService(db, keys, settings);
   const apiKeys = new ApiKeyService(db);
-  const nativeApps = new NativeAppService(db, identity, config.ATLAS_UPDATE_REPO);
+  const nativeApps = new NativeAppService(db, identity, appDownload);
   const limiter = failureLimiter(10, 15 * 60_000);
   const cookieName = config.secureCookies ? '__Host-atlas_session' : 'atlas_session';
   const cookieOptions = { httpOnly: true, sameSite: 'strict' as const, path: '/', secure: config.secureCookies };
@@ -910,11 +913,16 @@ export async function buildApp({
   registerEraseRoutes(app, { db, authed, recent, identity, settings, mail, backups, storage: files });
   const updates = new UpdateService({
     repo: config.ATLAS_UPDATE_REPO,
+    tokenFile: config.ATLAS_UPDATE_TOKEN_FILE,
     current: APP_VERSION,
     dir: config.ATLAS_UPDATER_DIR,
     fetch: updateFetch,
   });
   registerUpdateRoutes(app, { db, authed, recent, updates });
+  registerAppDownload(app, {
+    open: (file) => openWindowsApp(file, { source, tokenFile: config.ATLAS_UPDATE_TOKEN_FILE, fetch: updateFetch }),
+    limiter: failureLimiter(60, 15 * 60_000),
+  });
   const services = new SystemServices({ dir: config.ATLAS_UPDATER_DIR, updates, show: serviceShow });
   registerSystemRoutes(app, {
     db,

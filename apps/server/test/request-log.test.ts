@@ -77,9 +77,9 @@ describe('verbose request log', () => {
     await b.call('POST', '/api/session/reauth', { password: 'not the password' });
 
     const all = await b.call('GET', '/api/request-log');
-    expect(all.data.services).toEqual(expect.arrayContaining(['Atlas', 'GitHub']));
+    expect(all.data.services).toEqual(expect.arrayContaining(['Atlas', 'Syndicate']));
     const out = all.data.entries.find((e: { direction: string }) => e.direction === 'outbound');
-    expect(out).toMatchObject({ service: 'GitHub', method: 'GET', status: 200 });
+    expect(out).toMatchObject({ service: 'Syndicate', method: 'GET', status: 200 });
     const detail = await b.call('GET', `/api/request-log/${out.id}`);
     expect(detail.data.responseBody).toContain('v99.0.0');
     expect(detail.data.responseBody).not.toContain('gh-secret');

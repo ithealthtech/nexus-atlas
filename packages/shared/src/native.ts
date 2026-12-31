@@ -16,9 +16,6 @@ export type NativeClientId = keyof typeof NATIVE_CLIENTS;
 export const WINDOWS_APP_VERSION = '1.0.1';
 /** The setup program's file name. Every release carries it under this name. */
 export const WINDOWS_APP_SETUP = 'AtlasForWindowsSetup.exe';
-/** Where the newest setup program is, in the repository this server takes its releases from. */
-export const windowsAppDownload = (repo: string) =>
-  `https://github.com/${repo}/releases/latest/download/${WINDOWS_APP_SETUP}`;
 /** A desktop app people can install, for the Account page. */
 export interface DesktopAppDownload {
   name: string;

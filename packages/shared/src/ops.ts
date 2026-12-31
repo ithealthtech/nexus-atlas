@@ -137,7 +137,7 @@ export interface RestoreStatus {
   last: RestoreOutcome | null;
 }
 
-// Updates: newer Atlas releases from GitHub, and the server-side updater that installs them.
+// Updates: newer Atlas releases, and the server-side updater that installs them.
 
 export interface ReleaseView {
   tag: string;

@@ -175,7 +175,7 @@ A backup you've never restored is a hope, not a plan. Every few months, install 
 
 ![Updates](../images/manual/updates.png "Admin → Updates.")
 
-**Admin → Updates** lists the published releases newer than the one you're running, with their release notes, from the repository Atlas updates from (`ATLAS_UPDATE_REPO`, normally `ithealthtech/nexus-atlas`). Every administrator can see it.
+**Admin → Updates** lists the published releases newer than the one you're running, with their release notes, from the repository Atlas updates from (`ATLAS_UPDATE_REPO`, normally `https://syndicate.syntrali.com/winamp/nexus-atlas`). Every administrator can see it.
 
 ### Installing an update
 
