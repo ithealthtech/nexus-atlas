@@ -41,7 +41,7 @@ export function Updates() {
       <PageHeader
         eyebrow="Administration"
         title="Updates"
-        description="New Atlas releases from GitHub. Installing one backs up first, then restarts Atlas."
+        description="New Atlas releases. Installing one backs up first, then restarts Atlas."
       />
       {!u ? (
         <div className="space-y-4">
@@ -137,7 +137,7 @@ function ReleaseCard({ release, latest, info }: { release: ReleaseView; latest: 
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                On GitHub <ExternalLink className="size-3.5" aria-hidden />
+                Release page <ExternalLink className="size-3.5" aria-hidden />
               </a>
             )}
             {info.canApply && (
@@ -149,7 +149,12 @@ function ReleaseCard({ release, latest, info }: { release: ReleaseView; latest: 
         }
       />
       {release.notes && (
-        <div className="max-h-96 overflow-auto border-t border-border px-5 py-4 text-sm break-words whitespace-pre-wrap text-text-2">
+        <div
+          className="max-h-96 overflow-auto border-t border-border px-5 py-4 text-sm break-words whitespace-pre-wrap text-text-2"
+          role="region"
+          aria-label={`Release notes for ${release.version}`}
+          tabIndex={0}
+        >
           {release.notes}
         </div>
       )}

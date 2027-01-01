@@ -175,7 +175,7 @@ A backup you've never restored is a hope, not a plan. Every few months, install 
 
 ![Updates](../images/manual/updates.png "Admin → Updates.")
 
-**Admin → Updates** lists the published releases newer than the one you're running, with their release notes, from the repository Atlas updates from (`ATLAS_UPDATE_REPO`, normally `ithealthtech/nexus-atlas`). Every administrator can see it.
+**Admin → Updates** lists the published releases newer than the one you're running, with their release notes, from Syntrali's download page (`ATLAS_UPDATE_REPO`, normally `https://syndicate.syntrali.com/winamp/atlas-releases`). Every administrator can see it.
 
 ### Installing an update
 
@@ -183,7 +183,7 @@ On servers set up with the Linux installer:
 
 1. Read the release notes. Anything you need to do before or after is there.
 2. Choose **Install** on the release. Atlas asks for your password again.
-3. The page follows the update. Atlas takes a backup, installs the release, rebuilds, restarts, and checks that the new version answers. This takes a few minutes, during which Atlas is unavailable for a moment while it restarts.
+3. The page follows the update. Atlas takes a backup, downloads the release and checks it, restarts, and checks that the new version answers. This takes a few minutes, during which Atlas is unavailable for a moment while it restarts.
 4. When it's done, reload the page. **What's new** shows the changes.
 
 If the new version doesn't start, Atlas goes back to the previous version by itself. If the new version had already updated the database, it also restores the backup taken just before the update, so the previous version gets the database it knows. The Updates page says which of these happened. Anything changed in Atlas while the update was being prepared (a few minutes) is lost in that case.
@@ -192,7 +192,7 @@ Every update is written to the security log. The update's full log is in `/var/l
 
 **From the server instead:** `sudo atlas-install` installs the newest release, or `sudo atlas-install --version v2.4.1` a particular one. It keeps your settings, master key, database and remote access choice.
 
-**Docker:** pull the new image (or change its tag in the Compose file) and run `docker compose -f deploy/docker-compose.yml --env-file .env up -d`. **Windows:** extract the new package over the old folder and run `Install-Atlas.ps1` again with no arguments. Both see the Updates page read-only. Take a backup first.
+**Docker:** extract the new package over the old folder, keeping `.env`, and run `docker compose -f deploy/docker-compose.yml --env-file .env up -d --build`. **Windows:** extract the new package over the old folder and run `Install-Atlas.ps1` again with no arguments. Both see the Updates page read-only. Take a backup first.
 
 ## Services
 

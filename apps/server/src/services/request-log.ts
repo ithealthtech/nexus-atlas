@@ -152,6 +152,7 @@ export function serviceOf(url: string): string {
   if (/microsoft|office|live\.com|windows\.net/.test(host)) return 'Microsoft';
   if (/pwnedpasswords|haveibeenpwned/.test(host)) return 'Have I Been Pwned';
   if (/github/.test(host)) return 'GitHub';
+  if (/^syndicate\./.test(host)) return 'Syndicate';
   if (/rdap|iana/.test(host)) return 'Domain lookup';
   return host || 'Other';
 }

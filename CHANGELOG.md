@@ -4,6 +4,21 @@ All notable changes to MSP Atlas are documented here. The project follows [Seman
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-31
+
+This is the last release on GitHub. It moves Atlas to its new home for updates and changes almost nothing else.
+
+### Changed
+
+- **Updates now come from Syndicate.** Atlas looks for new releases on Syntrali's own server, [syndicate.syntrali.com](https://syndicate.syntrali.com/winamp/atlas-releases/releases), instead of GitHub. Servers installed with the Linux script move by themselves once this update is in: there's nothing to set up and no key. The server needs to reach syndicate.syntrali.com over HTTPS. Until you install this update, Atlas keeps looking on GitHub, where no newer release will appear.
+- **Updates are quicker.** From the next release on, a server downloads Atlas ready to run and checks it against its checksum, instead of building it.
+- **Atlas hands out Atlas for Windows itself.** The download on **Desktop apps**, and the app's own update, come from your Atlas server, which gets them from Syndicate.
+- **Docker and Windows Server** don't update from the Updates page. Get later releases from the Syndicate page above; the [deployment guide](docs/DEPLOYMENT.md) has the steps.
+
+### Fixed
+
+- **Long release notes scroll from the keyboard.** On the Updates page, Tab reaches the release notes and the arrow keys scroll them.
+
 ## [2.6.0] - 2026-11-16
 
 ### Improved

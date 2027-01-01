@@ -17,8 +17,15 @@ LOG="$UPDATER_DIR/last-update.log"
 APP_DIR="/opt/msp-atlas"
 ENV_FILE="/etc/msp-atlas/atlas.env"
 INSTALLER="/usr/local/sbin/atlas-install"
-REPO="https://github.com/ithealthtech/nexus-atlas.git"
+DEFAULT_REPO="https://syndicate.syntrali.com/winamp/atlas-releases"
+REPO="$DEFAULT_REPO"
+# A read-only access token, when the repository is private (atlas-install --repo-token-file).
+TOKEN_FILE="/etc/msp-atlas/update-token"
 [[ -f /etc/msp-atlas/updater.conf ]] && . /etc/msp-atlas/updater.conf
+# Atlas left GitHub after 2.6.1. A server that still has the old address saved moves to Syndicate by itself.
+shopt -s nocasematch
+[[ "$REPO" =~ ^https://github\.com/ithealthtech/nexus-atlas(\.git)?/?$ ]] && REPO="$DEFAULT_REPO"
+shopt -u nocasematch
 
 [[ -e "$REQUEST" || -L "$REQUEST" ]] || exit 0
 
@@ -331,8 +338,19 @@ fail() { DONE=1; status failed "$1" "$(date -u +%FT%TZ)"; echo "$1" >&2; exit 1;
 
 # Same format Atlas offers (services/updates.ts): x.y.z with an optional leading "v".
 [[ "$TAG" =~ ^v?[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || fail "The requested version isn't a release tag."
-git ls-remote --exit-code --tags "$REPO" "refs/tags/$TAG" >/dev/null 2>&1 \
-  || fail "Release $TAG wasn't found on $REPO."
+# git, with the token sent only to the repository's own server, and kept off git's command line.
+repo_git() {
+  local token=""
+  if [[ "$REPO" =~ ^(https://[^/@]+)/ && -f "$TOKEN_FILE" ]]; then token="$(tr -d '[:space:]' < "$TOKEN_FILE")"; fi
+  if [[ -n "$token" ]]; then
+    GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${BASH_REMATCH[1]}/.extraHeader" \
+      GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'atlas:%s' "$token" | base64 -w0)" git "$@"
+  else
+    GIT_TERMINAL_PROMPT=0 git "$@"
+  fi
+}
+repo_git ls-remote --exit-code --tags "$REPO" "refs/tags/$TAG" >/dev/null 2>&1 \
+  || fail "Release $TAG wasn't found on $REPO, or this server isn't allowed to read it."
 
 PHASE=backup
 status running "Backing up before updating to $TAG."
@@ -349,7 +367,7 @@ MIGRATIONS_BEFORE="$(migration_count)"
 PHASE=install
 status running "Installing $TAG. Atlas restarts when it's ready."
 if ! "$INSTALLER" --version "$TAG" --repo "$REPO" >> "$LOG" 2>&1; then
-  # The installer only swaps code after a successful build; if it got that far, put the old code back.
+  # The installer only swaps code once the new release is downloaded and checked; if it got that far, put the old code back.
   rollback
   fail "Atlas $TAG didn't install or start, so Atlas went back to the previous version.$ROLLBACK_NOTE Last lines: $(tail -n 5 "$LOG" | tr '\n' ' ' | cut -c1-600)"
 fi

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_UPDATE_REPO, UPDATE_REPO, currentRepo } from './services/update-source.js';
 
 const ADDRESS = /^(\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?|[0-9a-f:]*:[0-9a-f:]*(\/\d{1,3})?)$/i;
 
@@ -51,12 +52,15 @@ const schema = z.object({
   ATLAS_BACKUP_DIR: z.string().optional(),
   ATLAS_BACKUP_HOUR: z.coerce.number().int().min(0).max(23).default(2),
   ATLAS_BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(14),
-  // Updates: the GitHub repository releases come from, and the folder shared with the root updater
+  // Updates: the repository releases come from (owner/repository on GitHub, or the https address of one on a Forgejo
+  // or Gitea server), a file holding a read-only key if it's private, and the folder shared with the root updater
   // (set by deploy/linux/install-atlas.sh). Without the folder, the Updates page can only check.
   ATLAS_UPDATE_REPO: z
     .string()
-    .regex(/^[\w.-]+\/[\w.-]+$/, 'ATLAS_UPDATE_REPO must look like owner/repository.')
-    .default('ithealthtech/nexus-atlas'),
+    .regex(UPDATE_REPO, "ATLAS_UPDATE_REPO must be owner/repository or a repository's https address.")
+    .default(DEFAULT_UPDATE_REPO)
+    .transform(currentRepo),
+  ATLAS_UPDATE_TOKEN_FILE: z.string().optional(),
   ATLAS_UPDATER_DIR: z.string().optional(),
   // Where the Linux installer keeps settings; Remote access reads the saved choice (access.conf) there.
   ATLAS_CONF_DIR: z.string().default('/etc/msp-atlas'),

@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# The Docker image from a ready-made Atlas package (scripts/build-package.mjs puts this in it as "Dockerfile").
+# The Dockerfile at the top of the repository builds the same image from the source.
+# Override with --build-arg NODE_IMAGE=... to use a registry mirror.
+ARG NODE_IMAGE=node:24-alpine
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4318 ATLAS_DATA_DIR=/data
+WORKDIR /app
+RUN mkdir -p /data && chown node:node /data
+COPY --chown=node:node package.json ./
+COPY --chown=node:node node_modules node_modules
+COPY --chown=node:node apps apps
+USER node
+VOLUME /data
+EXPOSE 4318
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:4318/healthz || exit 1
+# Atlas handles SIGTERM/SIGINT itself for a clean shutdown.
+CMD ["node", "apps/server/dist/index.js"]

@@ -203,7 +203,7 @@ The extension for Edge and Chrome (Manifest V3) fills logins from the vault for 
 
 A notification-area app for staff: quick search and audited copying from anywhere in Windows. Client accounts can't use it.
 
-- **Where people get it:** **Desktop apps** on their own account page links to `AtlasForWindowsSetup.exe` in the newest release of the repository Atlas updates from (`ATLAS_UPDATE_REPO`). Every release carries it.
+- **Where people get it:** **Desktop apps** on their own account page links to `AtlasForWindowsSetup.exe` from the newest release of the repository Atlas updates from (`ATLAS_UPDATE_REPO`). Attach it, and its `.sha256`, to every release.
 - **Installing:** it installs for one person, without administrator rights. To push it from your RMM, run `AtlasForWindowsSetup.exe /VERYSILENT /SUPPRESSMSGBOXES` as the signed-in person, not as SYSTEM.
 - **It isn't code-signed.** Windows SmartScreen asks before the setup program runs. The `.sha256` file beside the download lets you check it.
 - **Certificates:** the app refuses a certificate Windows doesn't trust, and has no way to override that. If your Atlas uses a private or self-signed certificate, put its issuer in your computers' trusted roots first, and have people use the name on the certificate as the address.

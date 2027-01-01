@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # MSP Atlas installer and upgrader for Ubuntu 22.04/24.04 and Debian 12, without Docker.
-# Installs Node.js 22 (NodeSource), PostgreSQL 16 (PGDG), and Caddy (HTTPS), then builds Atlas from a
-# release and runs it as a systemd service with nightly backups and the web updater.
+# Installs Node.js (NodeSource), PostgreSQL 16 (PGDG), and Caddy (HTTPS), then installs an Atlas release
+# and runs it as a systemd service with nightly backups and the web updater.
 #
 # One script for every release: by default it installs the newest published release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/ithealthtech/nexus-atlas/main/deploy/linux/install-atlas.sh -o install-atlas.sh
+# Releases are ready-made packages on Syndicate's download page, which needs no account or key. (From a
+# repository that holds the source instead, the script builds Atlas on this server.)
+#
+#   curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 #   sudo bash install-atlas.sh --public-url https://atlas.yourmsp.com
 #
 # Safe to re-run: existing settings, master key, database password, and data are kept.
@@ -20,7 +23,10 @@ Usage: sudo bash install-atlas.sh [options]
                      otherwise https://<this server's IP>.
   --version VERSION  latest (default): the newest published release.
                      Or a release tag such as v1.0.2, or a branch such as main (testing only).
-  --repo URL         Git repository to install from (default: the official Atlas repository).
+  --repo URL         Repository to install and update from. Default: the one used last time, otherwise
+                     https://syndicate.syntrali.com/winamp/atlas-releases.
+  --repo-token-file FILE
+                     A file holding a read-only access token, when that repository is private. Kept for updates.
   -h, --help         Show this help.
 
 How people reach Atlas (the same choices as Administration -> Remote access; kept across updates):
@@ -41,7 +47,9 @@ EOF
 }
 
 ATLAS_VERSION="latest"
-REPO="https://github.com/ithealthtech/nexus-atlas.git"
+DEFAULT_REPO="https://syndicate.syntrali.com/winamp/atlas-releases"
+REPO=""
+REPO_TOKEN_FILE=""
 PUBLIC_URL=""
 APP_DIR="/opt/msp-atlas"
 DATA_DIR="/var/lib/msp-atlas"
@@ -62,6 +70,7 @@ while [[ $# -gt 0 ]]; do
     --version) ATLAS_VERSION="${2:?--version needs a value}"; shift 2 ;;
     --public-url) PUBLIC_URL="${2:?--public-url needs a value}"; shift 2 ;;
     --repo) REPO="${2:?--repo needs a value}"; shift 2 ;;
+    --repo-token-file) REPO_TOKEN_FILE="${2:?--repo-token-file needs a file}"; shift 2 ;;
     --access) ACCESS="${2:?--access needs a value}"; shift 2 ;;
     --tunnel-token-file) TUNNEL_TOKEN_FILE="${2:?--tunnel-token-file needs a file}"; shift 2 ;;
     --tailscale-key-file) TAILSCALE_KEY_FILE="${2:?--tailscale-key-file needs a file}"; shift 2 ;;
@@ -84,6 +93,51 @@ esac
 
 ENV_FILE="$CONF_DIR/atlas.env"
 KEY_FILE="$CONF_DIR/master.key"
+TOKEN_FILE="$CONF_DIR/update-token"
+
+# Keep updating from the repository used last time unless another is given.
+SAVED_REPO=""
+[[ -f "$CONF_DIR/updater.conf" ]] && SAVED_REPO="$(. "$CONF_DIR/updater.conf" && echo "${REPO:-}")"
+# Atlas left GitHub after 2.6.1. A server that still has the old address saved moves to Syndicate by itself.
+shopt -s nocasematch
+[[ "$SAVED_REPO" =~ ^https://github\.com/ithealthtech/nexus-atlas(\.git)?/?$ ]] && SAVED_REPO="$DEFAULT_REPO"
+shopt -u nocasematch
+REPO="${REPO:-${SAVED_REPO:-$DEFAULT_REPO}}"
+origin_of() { [[ "$1" =~ ^(https://[^/@]+)/ ]] && echo "${BASH_REMATCH[1]}" || true; }
+REPO_ORIGIN="$(origin_of "$REPO")"
+REPO_TOKEN=""
+if [[ -n "$REPO_TOKEN_FILE" ]]; then
+  [[ -n "$REPO_ORIGIN" ]] || die "--repo-token-file only works with an https:// repository."
+  [[ -r "$REPO_TOKEN_FILE" ]] || die "Can't read $REPO_TOKEN_FILE."
+  REPO_TOKEN="$(tr -d '[:space:]' < "$REPO_TOKEN_FILE")"
+  [[ "$REPO_TOKEN" =~ ^[A-Za-z0-9_-]+$ ]] || die "$REPO_TOKEN_FILE doesn't hold an access token."
+elif [[ -f "$TOKEN_FILE" && -n "$REPO_ORIGIN" ]]; then
+  if [[ "$(origin_of "$SAVED_REPO")" == "$REPO_ORIGIN" ]]; then
+    REPO_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
+  else
+    # Never hand one server's token to another.
+    rm -f "$TOKEN_FILE"
+    echo "Removed the saved access token: it belonged to a different server than $REPO_ORIGIN."
+  fi
+fi
+# git, with the token sent only to the repository's own server. It goes through git's environment, not its
+# command line, where other users on this server could read it.
+repo_git() {
+  if [[ -n "$REPO_TOKEN" ]]; then
+    GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$REPO_ORIGIN/.extraHeader" \
+      GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'atlas:%s' "$REPO_TOKEN" | base64 -w0)" git "$@"
+  else
+    GIT_TERMINAL_PROMPT=0 git "$@"
+  fi
+}
+
+# Downloads one file of a release into $2 and prints the HTTP status ("000" when the server can't be reached).
+# The token goes in on standard input, for the same reason.
+release_file() {
+  { [[ -z "$REPO_TOKEN" ]] || printf 'header = "Authorization: token %s"\n' "$REPO_TOKEN"; } \
+    | curl -sSL --proto '=https' --retry 3 --connect-timeout 20 -K - -o "$2" -w '%{http_code}' \
+      "${REPO%.git}/releases/download/$ATLAS_VERSION/$1" || true
+}
 
 # Keep the existing public URL on upgrades unless a new one is given.
 if [[ -z "$PUBLIC_URL" && -f "$ENV_FILE" ]]; then
@@ -109,12 +163,13 @@ apt-get install -yq ca-certificates curl gnupg git openssl debian-keyring debian
 log "Choosing the Atlas version"
 # Releases are tags like v1.2.3 (a leading v is optional). "latest" is the highest one; pre-release tags
 # (v1.3.0-rc1) are never picked automatically. Anything else must exist as a tag or branch.
-REMOTE_TAGS="$(git ls-remote --tags --refs "$REPO" | sed 's#.*refs/tags/##')" || die "Can't reach $REPO."
+REMOTE_TAGS="$(repo_git ls-remote --tags --refs "$REPO" | sed 's#.*refs/tags/##')" \
+  || die "Can't read $REPO. If it's private, give a read-only access token with --repo-token-file."
 if [[ "$ATLAS_VERSION" == latest ]]; then
   ATLAS_VERSION="$(grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' <<<"$REMOTE_TAGS" | sort -V | tail -n 1 || true)"
   [[ -n "$ATLAS_VERSION" ]] || die "No published release was found on $REPO."
 elif ! grep -qxF "$ATLAS_VERSION" <<<"$REMOTE_TAGS"; then
-  git ls-remote --exit-code --heads "$REPO" "$ATLAS_VERSION" >/dev/null \
+  repo_git ls-remote --exit-code --heads "$REPO" "$ATLAS_VERSION" >/dev/null \
     || die "\"$ATLAS_VERSION\" isn't a release or branch on $REPO. Releases: $(grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' <<<"$REMOTE_TAGS" | sort -V | tail -n 5 | tr '\n' ' ')"
   echo "Note: $ATLAS_VERSION is a branch, not a release. Use it for testing only."
 fi
@@ -196,6 +251,18 @@ SETTINGS[ATLAS_DATA_DIR]="$DATA_DIR"
 SETTINGS[ATLAS_UPDATER_DIR]="$UPDATER_DIR"
 if [[ "$REPO" =~ ^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
   SETTINGS[ATLAS_UPDATE_REPO]="${BASH_REMATCH[1]%.git}"
+elif [[ "$REPO" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+  SETTINGS[ATLAS_UPDATE_REPO]="${REPO%.git}"
+fi
+# Atlas reads the token to look for new releases; the updater reads it to fetch them.
+if [[ -n "$REPO_TOKEN" ]]; then
+  (umask 077; printf '%s\n' "$REPO_TOKEN" > "$TOKEN_FILE.tmp")
+  chown root:"$SERVICE_USER" "$TOKEN_FILE.tmp"; chmod 0640 "$TOKEN_FILE.tmp"; mv "$TOKEN_FILE.tmp" "$TOKEN_FILE"
+fi
+if [[ -f "$TOKEN_FILE" ]]; then
+  SETTINGS[ATLAS_UPDATE_TOKEN_FILE]="$TOKEN_FILE"
+else
+  unset 'SETTINGS[ATLAS_UPDATE_TOKEN_FILE]'
 fi
 : "${SETTINGS[LOG_LEVEL]:=info}"
 umask 027
@@ -203,11 +270,34 @@ umask 027
 mv "$ENV_FILE.tmp" "$ENV_FILE"
 chown root:"$SERVICE_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"
 
-log "Building Atlas $ATLAS_VERSION"
+log "Getting Atlas $ATLAS_VERSION"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
-git clone -q --depth 1 --branch "$ATLAS_VERSION" "$REPO" "$BUILD_DIR/src"
-( cd "$BUILD_DIR/src" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund )
+mkdir "$BUILD_DIR/src"
+PACKAGE="msp-atlas-${ATLAS_VERSION#v}.tar.gz"
+PACKAGE_STATUS=404
+if [[ "$REPO" == https://* && "$REPO_ORIGIN" != https://github.com && "$ATLAS_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  PACKAGE_STATUS="$(release_file "$PACKAGE" "$BUILD_DIR/$PACKAGE")"
+fi
+if [[ "$PACKAGE_STATUS" == 200 ]]; then
+  [[ "$(release_file "$PACKAGE.sha256" "$BUILD_DIR/$PACKAGE.sha256")" == 200 ]] \
+    || die "The checksum for $PACKAGE couldn't be downloaded, so nothing was installed."
+  EXPECTED="$(awk 'NR == 1 { print tolower($1) }' "$BUILD_DIR/$PACKAGE.sha256")"
+  [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ && "$(sha256sum "$BUILD_DIR/$PACKAGE" | cut -d' ' -f1)" == "$EXPECTED" ]] \
+    || die "$PACKAGE doesn't match its checksum, so nothing was installed. Try again."
+  tar -xzf "$BUILD_DIR/$PACKAGE" -C "$BUILD_DIR/src" --strip-components=1 --no-same-owner --no-same-permissions
+  PACKAGED="$(node -p 'require(process.argv[1]).version' "$BUILD_DIR/src/package.json" 2>/dev/null || true)"
+  [[ "$PACKAGED" == "${ATLAS_VERSION#v}" && -f "$BUILD_DIR/src/apps/server/dist/index.js" ]] \
+    || die "$PACKAGE doesn't hold Atlas ${ATLAS_VERSION#v}, so nothing was installed."
+  rm -f "$BUILD_DIR/$PACKAGE"
+elif [[ "$PACKAGE_STATUS" == 404 ]]; then
+  # No package with this release: build it, if the repository holds the source.
+  repo_git clone -q --depth 1 --branch "$ATLAS_VERSION" "$REPO" "$BUILD_DIR/src"
+  [[ -f "$BUILD_DIR/src/package-lock.json" ]] || die "Release $ATLAS_VERSION on $REPO has no $PACKAGE to install."
+  ( cd "$BUILD_DIR/src" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund )
+else
+  die "$PACKAGE couldn't be downloaded from $REPO (HTTP $PACKAGE_STATUS). Nothing was installed; try again later."
+fi
 STARTED_AT="$(date '+%F %T')"
 systemctl stop msp-atlas 2>/dev/null || true
 rm -rf "$APP_DIR.new" && mv "$BUILD_DIR/src" "$APP_DIR.new"

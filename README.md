@@ -8,7 +8,7 @@ Client workspaces, flexible assets, runbooks, runnable checklists, and an encryp
 vault in one application, kept current by syncs from ConnectWise RMM, Microsoft 365 and Bitdefender, with
 per-client access for your technicians and read-only access for the clients you support.
 
-[![Version](https://img.shields.io/github/v/release/ithealthtech/nexus-atlas?label=version&color=1f6f4a)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.6.1-1f6f4a)](CHANGELOG.md)
 [![Runtime](https://img.shields.io/badge/node-22%2B-339933)](#local-development)
 [![Database](https://img.shields.io/badge/PostgreSQL-16-336791)](docs/DEPLOYMENT.md)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA-6d28d9)](#verification)
@@ -16,12 +16,16 @@ per-client access for your technicians and read-only access for the clients you 
 [**Product site**](https://ithealthtech.github.io/nexus-atlas/) ·
 [Install](https://ithealthtech.github.io/nexus-atlas/install.html) ·
 [Security model](SECURITY.md) ·
-[Latest release](https://github.com/ithealthtech/nexus-atlas/releases/latest) ·
+[Latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest) ·
 [Documentation](docs/)
 
 ![MSP Atlas dashboard](docs/screenshots/dashboard.png)
 
 </div>
+
+> **Atlas has moved.** New releases, and the files for new installs, are on
+> [Syndicate](https://syndicate.syntrali.com/winamp/atlas-releases/releases). Version 2.6.1 is the last release on
+> GitHub, and servers on it get later updates from Syndicate by themselves. This repository stays up for its history.
 
 ---
 
@@ -174,7 +178,7 @@ Full detail in [SECURITY.md](SECURITY.md) and [docs/IDENTITY.md](docs/IDENTITY.m
 **Ubuntu or Debian, one command** — the installer sets up Node.js, PostgreSQL, Caddy for HTTPS, a master key, nightly backups, and the updater:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ithealthtech/nexus-atlas/main/deploy/linux/install-atlas.sh -o install-atlas.sh
+curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 sudo bash install-atlas.sh --public-url https://atlas.example.com
 ```
 
@@ -186,8 +190,8 @@ docker compose -f deploy/docker-compose.yml --env-file .env up -d
 docker compose -f deploy/docker-compose.yml logs app | grep "setup code"
 ```
 
-**Windows Server** — extract the Windows package from the
-[latest release](https://github.com/ithealthtech/nexus-atlas/releases/latest), then from an elevated prompt:
+**Windows Server** — extract `msp-atlas-<version>.tar.gz` from the
+[latest release](https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest) (`tar -xf` works in Windows), then from an elevated prompt:
 
 ```powershell
 .\deploy\windows\Install-Atlas.ps1 -PublicUrl https://atlas.example.com -DatabaseUrl "postgres://atlas:<password>@localhost:5432/atlas"

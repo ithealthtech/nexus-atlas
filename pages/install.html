@@ -205,16 +205,15 @@
         </ol>
         <p>
           <strong>A server for it.</strong> A virtual machine with 2 processor cores, 4 GB of memory and 40 GB of disk
-          is a comfortable start; Atlas is built on the server during installs and updates, which needs the memory. Add
-          disk for your attachments, and room for 14 backups of the whole database and attachments, unless backups go to
-          another disk or share. The server needs to reach GitHub and the package repositories over HTTPS to install and
-          update.
+          is a comfortable start. Add disk for your attachments, and room for 14 backups of the whole database and
+          attachments, unless backups go to another disk or share. The server needs to reach syndicate.syntrali.com and
+          the package repositories over HTTPS to install and update.
         </p>
         <h2 id="ubuntu-or-debian"><a class="anchor" href="#ubuntu-or-debian">Ubuntu or Debian</a></h2>
         <p>
           The installer works on Ubuntu 22.04 or 24.04, or Debian 12, on a fresh server or one with nothing else on
           ports 80 and 443. It installs Node.js 24 and PostgreSQL 16 from their own repositories, and Caddy as the web
-          proxy, creates the database with a password it generates, downloads and builds Atlas, and runs it as the
+          proxy, creates the database with a password it generates, downloads Atlas, checks it, and runs it as the
           <code>msp-atlas</code> systemd service as an <code>atlas</code> system user. It also sets up the nightly
           backup and the helper that installs updates. It installs the newest published release, so these commands never
           need a version number.
@@ -229,12 +228,12 @@
           <li>Download and run the installer, with your address:</li>
         </ol>
         <div class="code">
-          <pre><code data-lang="bash">curl -fsSL https://raw.githubusercontent.com/ithealthtech/nexus-atlas/main/deploy/linux/install-atlas.sh -o install-atlas.sh
+          <pre><code data-lang="bash">curl -fsSLO https://syndicate.syntrali.com/winamp/atlas-releases/releases/download/latest/install-atlas.sh
 sudo bash install-atlas.sh --public-url https://atlas.example.com</code></pre>
           <button class="copy" type="button" aria-label="Copy">Copy</button>
         </div>
         <ol class="steps" start="4">
-          <li>Wait. A first install takes about five to fifteen minutes, most of it building Atlas.</li>
+          <li>Wait. A first install takes a few minutes, most of it installing PostgreSQL and the other programs.</li>
           <li>
             When it finishes, it prints <strong>First-run setup code:</strong> followed by the code. Copy it. It's also
             in <code>sudo journalctl -u msp-atlas | grep &quot;setup code&quot;</code>.
@@ -369,8 +368,10 @@ sudo bash install-atlas.sh --public-url https://atlas.example.com</code></pre>
             Point a DNS name at the server, and open ports 80 and 443. Caddy uses them to get and renew the certificate.
           </li>
           <li>
-            Get the files: clone the repository, or download it from the
-            <a href="https://github.com/ithealthtech/nexus-atlas/releases/latest" rel="noopener">latest release</a>.
+            Download <code>msp-atlas-&lt;version&gt;.tar.gz</code> from the
+            <a href="https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest" rel="noopener"
+              >latest release</a
+            >, and extract it with <code>tar -xzf</code>.
           </li>
           <li>
             Copy <code>.env.example</code> to <code>.env</code> and set:
@@ -407,9 +408,9 @@ docker compose -f deploy/docker-compose.yml logs app | grep &quot;setup code&quo
           <li>Open the address, and go on to <a href="#creating-the-owner-account">Creating the owner account</a>.</li>
         </ol>
         <p>
-          A ready-built image is published for each release, <code>ghcr.io/ithealthtech/nexus-atlas:2.6.0</code>. The
-          database is kept in the <code>db</code> volume, and attachments and backups in the <code>data</code> volume.
-          Keep both, and <code>.env</code>, when you update.
+          The first start makes the image from the files you extracted. The database is kept in the
+          <code>db</code> volume, and attachments and backups in the <code>data</code> volume. Keep both, and
+          <code>.env</code>, when you update.
         </p>
         <h2 id="windows-server"><a class="anchor" href="#windows-server">Windows Server</a></h2>
         <ol class="steps">
@@ -419,10 +420,12 @@ docker compose -f deploy/docker-compose.yml logs app | grep &quot;setup code&quo
             <code>CREATE USER atlas WITH PASSWORD '…'; CREATE DATABASE atlas OWNER atlas;</code> in <code>psql</code>.
           </li>
           <li>
-            Download <code>msp-atlas-2.6.0-windows.zip</code> from the
-            <a href="https://github.com/ithealthtech/nexus-atlas/releases/latest" rel="noopener">latest release</a>.
-            Check it with <code>Get-FileHash</code> against the <code>.sha256</code> file beside it; the two must match.
-            Extract it to a folder such as <code>C:\Program Files\MSP Atlas</code>.
+            Download <code>msp-atlas-&lt;version&gt;.tar.gz</code> from the
+            <a href="https://syndicate.syntrali.com/winamp/atlas-releases/releases/latest" rel="noopener"
+              >latest release</a
+            >. Check it with <code>Get-FileHash</code> against the <code>.sha256</code> file beside it; the two must
+            match. Extract it with <code>tar -xf</code>, and move the folder to a place such as
+            <code>C:\Program Files\MSP Atlas</code>.
           </li>
           <li>From an elevated PowerShell prompt in that folder, run:</li>
         </ol>
@@ -642,7 +645,7 @@ docker compose -f deploy/docker-compose.yml logs app | grep &quot;setup code&quo
     <footer class="footer">
       <div class="footer-inner">
         <p>
-          MSP Atlas 2.6.0. Documentation, passwords and client operations for managed service providers, on a server you
+          MSP Atlas 2.6.1. Documentation, passwords and client operations for managed service providers, on a server you
           own.
         </p>
         <p>
