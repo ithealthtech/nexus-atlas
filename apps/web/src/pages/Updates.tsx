@@ -149,7 +149,12 @@ function ReleaseCard({ release, latest, info }: { release: ReleaseView; latest: 
         }
       />
       {release.notes && (
-        <div className="max-h-96 overflow-auto border-t border-border px-5 py-4 text-sm break-words whitespace-pre-wrap text-text-2">
+        <div
+          className="max-h-96 overflow-auto border-t border-border px-5 py-4 text-sm break-words whitespace-pre-wrap text-text-2"
+          role="region"
+          aria-label={`Release notes for ${release.version}`}
+          tabIndex={0}
+        >
           {release.notes}
         </div>
       )}
